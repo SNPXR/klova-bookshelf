@@ -1,0 +1,16 @@
+{
+  "manifest_version": 2,
+  "id": "klova-bookshelf",
+  "name": "KLOVA Bookshelf",
+  "author": "KLOVA",
+  "description": "Standalone Kindle bookshelf using the original uploaded Bookshelf appearance.",
+  "version": [
+    0,
+    1,
+    0
+  ],
+  "dependencies": [],
+  "supported_platforms": [
+    "kindlehf"
+  ]
+}

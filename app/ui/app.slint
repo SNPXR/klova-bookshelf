@@ -1,0 +1,215 @@
+import { VerticalLayout, HorizontalLayout } from "std-widgets.slint";
+
+export struct BookItem {
+    title: string,
+    author: string,
+    spine_color: color,
+    spine_width: length,
+    spine_height: length,
+    x_pos: length,
+    title_image: image,
+}
+
+component Chip inherits TouchArea {
+    in property <string> label;
+    in property <bool> active: false;
+    callback chosen();
+    width: 120px;
+    height: 54px;
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        background: root.active ? #1d1d1d : #f7f7f3;
+        border-width: 1px;
+        border-color: #6e6e68;
+        border-radius: 3px;
+    }
+    Text {
+        x: 5px; y: 0px; width: parent.width - 10px; height: parent.height;
+        text: root.label;
+        color: root.active ? #ffffff : #20201e;
+        font-family: "Roboto Condensed";
+        font-size: 23px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    clicked => { root.chosen(); }
+}
+
+export component AppWindow inherits Window {
+    title: "Bookshelf";
+    width: 1072px;
+    height: 1448px;
+    background: #f4f2ec;
+
+    in-out property <[BookItem]> upper_books: [];
+    in-out property <[BookItem]> lower_books: [];
+    in-out property <string> selected_title: "Bookshelf";
+    in-out property <string> selected_author: "Your library";
+    in-out property <string> book_count: "0 books";
+    in-out property <string> transfer_url: "";
+    in-out property <string> transfer_code: "";
+    in-out property <string> current_view: "spines";
+    in-out property <bool> transfer_open: false;
+
+    callback book_selected(string);
+    callback refresh_library();
+    callback switch_view(string);
+    callback close_app();
+    callback open_wireless();
+
+    // Original wallpaper is the background layer, exactly as shipped.
+    Image {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        source: @image-url("../assets/bookshelf/wallpapers/Leafy wallpaper.png");
+        image-fit: cover;
+    }
+
+    // Original top-panel arrangement: book/cover on the left, detail text on right.
+    Rectangle {
+        x: 28px; y: 24px; width: 1016px; height: 396px;
+        background: #f7f6f0;
+        opacity: 94%;
+        border-width: 1px; border-color: #aaa99f;
+        Image {
+            x: 22px; y: 20px; width: 246px; height: 354px;
+            source: @image-url("../assets/bookshelf/bookshelf-logo.png");
+            image-fit: contain;
+        }
+        Text {
+            x: 296px; y: 25px; width: 680px; height: 28px;
+            text: "BOOKSHELF";
+            color: #3f413b; font-family: "Roboto Condensed";
+            font-size: 21px; font-weight: 700;
+        }
+        Text {
+            x: 296px; y: 60px; width: 680px; height: 92px;
+            text: root.selected_title;
+            color: #181916; font-family: "Roboto Condensed";
+            font-size: 46px; font-weight: 700;
+            vertical-alignment: center;
+        }
+        Text {
+            x: 296px; y: 154px; width: 680px; height: 40px;
+            text: root.selected_author;
+            color: #44463f; font-family: "Roboto Condensed";
+            font-size: 27px;
+        }
+        Rectangle { x: 296px; y: 216px; width: 680px; height: 1px; background: #aaa99f; }
+        Text {
+            x: 296px; y: 235px; width: 680px; height: 70px;
+            text: "Choose a book from the shelves below. Your books stay in your own KLOVA library.";
+            color: #33352f; font-family: "Roboto Condensed";
+            font-size: 22px; wrap: word-wrap;
+        }
+        Text {
+            x: 296px; y: 324px; width: 680px; height: 28px;
+            text: root.book_count;
+            color: #3f413b; font-family: "Roboto Condensed";
+            font-size: 20px; font-weight: 700;
+        }
+    }
+
+    // Original chip-strip concept and order.
+    Rectangle {
+        x: 28px; y: 444px; width: 1016px; height: 66px;
+        background: #f7f6f0; opacity: 94%;
+        border-width: 1px; border-color: #aaa99f;
+        TouchArea {
+            x: 8px; y: 6px; width: 60px; height: 52px;
+            clicked => { root.open_wireless(); }
+            Text { text: "▣"; color: #252622; font-size: 32px; horizontal-alignment: center; vertical-alignment: center; }
+        }
+        Chip { x: 80px; y: 6px; label: "HOME"; active: true; chosen => { root.switch_view("spines"); } }
+        Chip { x: 210px; y: 6px; label: "RECENT"; chosen => { root.switch_view("list"); } }
+        Chip { x: 340px; y: 6px; label: "SERIES"; chosen => { root.switch_view("spines"); } }
+        Chip { x: 470px; y: 6px; label: "FAVOURITES"; chosen => { root.switch_view("covers"); } }
+        TouchArea {
+            x: 870px; y: 5px; width: 132px; height: 54px;
+            clicked => { root.refresh_library(); }
+            Text { text: "↻  REFRESH"; color: #20201e; font-family: "Roboto Condensed"; font-size: 21px; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+
+    // Spines view — book titles are supplied as pre-rasterised upright images
+    // because the Kindle software renderer does not support element transforms.
+    Rectangle {
+        x: 22px; y: 536px; width: 1028px; height: 370px;
+        background: #ffffff; opacity: 10%;
+        if root.current_view == "spines" : Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            for book[index] in root.upper_books : TouchArea {
+                x: book.x_pos; y: 12px;
+                width: book.spine_width; height: book.spine_height;
+                clicked => { root.book_selected(book.title); }
+                Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: book.spine_color; border-width: 1px; border-color: #25231f; }
+                Image { x: 2px; y: 8px; width: parent.width - 4px; height: parent.height - 18px; source: book.title_image; image-fit: contain; }
+            }
+            Image { x: 0px; y: 326px; width: 108px; height: 44px; source: @image-url("../assets/bookshelf/planks/oak/plank.left.png"); image-fit: fill; }
+            Image { x: 108px; y: 326px; width: 812px; height: 44px; source: @image-url("../assets/bookshelf/planks/oak/plank.middle.png"); image-fit: fill; }
+            Image { x: 920px; y: 326px; width: 108px; height: 44px; source: @image-url("../assets/bookshelf/planks/oak/plank.right.png"); image-fit: fill; }
+            Image { x: 0px; y: 318px; width: 1028px; height: 28px; source: @image-url("../assets/bookshelf/shadows/shadow.side.png"); image-fit: fill; }
+        }
+        if root.current_view == "covers" : Flickable {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            for book[index] in root.upper_books : TouchArea {
+                x: (index % 6) * 166px + 10px;
+                y: (index / 6) * 182px + 10px;
+                width: 142px; height: 166px;
+                clicked => { root.book_selected(book.title); }
+                Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: book.spine_color; border-width: 1px; border-color: #25231f; }
+                Text { x: 8px; y: 12px; width: parent.width - 16px; height: parent.height - 24px; text: book.title; color: #ffffff; font-family: "Roboto Condensed"; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
+            }
+        }
+        if root.current_view == "list" : Flickable {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            for book[index] in root.upper_books : TouchArea {
+                x: 10px; y: index * 66px + 4px; width: parent.width - 20px; height: 58px;
+                clicked => { root.book_selected(book.title); }
+                Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #f7f6f0; border-width: 1px; border-color: #c2c0b7; }
+                Text { x: 16px; y: 5px; width: parent.width - 32px; height: 26px; text: book.title; color: #171814; font-family: "Roboto Condensed"; font-size: 22px; font-weight: 700; }
+                Text { x: 16px; y: 31px; width: parent.width - 32px; height: 20px; text: book.author; color: #56574f; font-family: "Roboto Condensed"; font-size: 16px; }
+            }
+        }
+    }
+
+    Rectangle {
+        x: 22px; y: 940px; width: 1028px; height: 370px;
+        background: #ffffff; opacity: 10%;
+        if root.current_view == "spines" : Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            for book[index] in root.lower_books : TouchArea {
+                x: book.x_pos; y: 12px;
+                width: book.spine_width; height: book.spine_height;
+                clicked => { root.book_selected(book.title); }
+                Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: book.spine_color; border-width: 1px; border-color: #25231f; }
+                Image { x: 2px; y: 8px; width: parent.width - 4px; height: parent.height - 18px; source: book.title_image; image-fit: contain; }
+            }
+            Image { x: 0px; y: 326px; width: 108px; height: 44px; source: @image-url("../assets/bookshelf/planks/oak/plank.left.png"); image-fit: fill; }
+            Image { x: 108px; y: 326px; width: 812px; height: 44px; source: @image-url("../assets/bookshelf/planks/oak/plank.middle.png"); image-fit: fill; }
+            Image { x: 920px; y: 326px; width: 108px; height: 44px; source: @image-url("../assets/bookshelf/planks/oak/plank.right.png"); image-fit: fill; }
+            Image { x: 0px; y: 318px; width: 1028px; height: 28px; source: @image-url("../assets/bookshelf/shadows/shadow.side.png"); image-fit: fill; }
+        }
+    }
+
+    // Original footer pagination bar shape.
+    Rectangle {
+        x: 0px; y: 1370px; width: 1072px; height: 78px;
+        background: #f7f6f0; opacity: 96%;
+        border-width: 1px; border-color: #aaa99f;
+        TouchArea { x: 18px; y: 6px; width: 76px; height: 60px; clicked => { root.open_wireless(); } Text { text: "☰"; font-size: 33px; horizontal-alignment: center; vertical-alignment: center; color: #20201e; } }
+        Text { x: 360px; y: 8px; width: 352px; height: 58px; text: root.book_count; color: #20201e; font-family: "Roboto Condensed"; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { x: 970px; y: 6px; width: 82px; height: 60px; clicked => { root.refresh_library(); } Text { text: "›"; font-size: 54px; horizontal-alignment: center; vertical-alignment: center; color: #20201e; } }
+    }
+
+    if root.transfer_open : Rectangle {
+        x: 86px; y: 410px; width: 900px; height: 560px;
+        background: #f7f6f0; border-width: 2px; border-color: #33332f;
+        Text { x: 38px; y: 30px; width: 820px; height: 54px; text: "WIRELESS BOOK TRANSFER"; color: #1d1d1a; font-family: "Roboto Condensed"; font-size: 34px; font-weight: 700; }
+        Text { x: 38px; y: 112px; width: 820px; height: 52px; text: root.transfer_url; color: #1d1d1a; font-family: "Roboto Condensed"; font-size: 29px; }
+        Text { x: 38px; y: 190px; width: 820px; height: 68px; text: "Enter this address on your laptop while both devices are on the same Wi-Fi network."; color: #34342f; font-family: "Roboto Condensed"; font-size: 23px; wrap: word-wrap; }
+        Text { x: 38px; y: 290px; width: 820px; height: 48px; text: "SESSION CODE"; color: #55554d; font-family: "Roboto Condensed"; font-size: 22px; }
+        Text { x: 38px; y: 340px; width: 820px; height: 90px; text: root.transfer_code; color: #111111; font-family: "Roboto Condensed"; font-size: 56px; font-weight: 700; }
+        TouchArea { x: 720px; y: 470px; width: 140px; height: 56px; clicked => { root.transfer_open = false; } Rectangle { background: #222222; border-radius: 3px; } Text { text: "CLOSE"; color: #ffffff; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; } }
+    }
+}

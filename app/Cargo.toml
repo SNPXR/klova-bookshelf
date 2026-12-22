@@ -1,0 +1,16 @@
+[package]
+name = "klova-bookshelf"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+description = "Standalone Kindle Bookshelf preserving the uploaded Bookshelf design"
+
+[dependencies]
+slint = { version = "1.18", default-features = false, features = ["compat-1-2", "std", "renderer-software"] }
+slint-backend-kindle = "0.7.1"
+tiny_http = "0.12"
+image = { version = "0.25", default-features = false, features = ["png"] }
+fontdue = "0.9"
+
+[build-dependencies]
+slint-build = "1.18"
