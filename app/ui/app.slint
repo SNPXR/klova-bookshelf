@@ -52,7 +52,7 @@ export component AppWindow inherits Window {
     in-out property <string> current_view: "spines";
     in-out property <bool> transfer_open: false;
 
-    callback book_selected(string);
+    callback book_selected(string, string);
     callback refresh_library();
     callback switch_view(string);
     callback close_app();
@@ -68,8 +68,7 @@ export component AppWindow inherits Window {
     // Original top-panel arrangement: book/cover on the left, detail text on right.
     Rectangle {
         x: 28px; y: 24px; width: 1016px; height: 396px;
-        background: #f7f6f0;
-        opacity: 94%;
+        background: #f7f6f0f0;
         border-width: 1px; border-color: #aaa99f;
         Image {
             x: 22px; y: 20px; width: 246px; height: 354px;
@@ -113,7 +112,7 @@ export component AppWindow inherits Window {
     // Original chip-strip concept and order.
     Rectangle {
         x: 28px; y: 444px; width: 1016px; height: 66px;
-        background: #f7f6f0; opacity: 94%;
+        background: #f7f6f0f0;
         border-width: 1px; border-color: #aaa99f;
         TouchArea {
             x: 8px; y: 6px; width: 60px; height: 52px;
@@ -135,13 +134,13 @@ export component AppWindow inherits Window {
     // because the Kindle software renderer does not support element transforms.
     Rectangle {
         x: 22px; y: 536px; width: 1028px; height: 370px;
-        background: #ffffff; opacity: 10%;
+        background: #ffffff1a;
         if root.current_view == "spines" : Rectangle {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             for book[index] in root.upper_books : TouchArea {
                 x: book.x_pos; y: 12px;
                 width: book.spine_width; height: book.spine_height;
-                clicked => { root.book_selected(book.title); }
+                clicked => { root.book_selected(book.title, book.author); }
                 Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: book.spine_color; border-width: 1px; border-color: #25231f; }
                 Image { x: 2px; y: 8px; width: parent.width - 4px; height: parent.height - 18px; source: book.title_image; image-fit: contain; }
             }
@@ -152,20 +151,39 @@ export component AppWindow inherits Window {
         }
         if root.current_view == "covers" : Flickable {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
+            content-width: parent.width;
+            content-height: Math.ceil((root.upper_books.length + root.lower_books.length) / 6.0) * 182px + 20px;
             for book[index] in root.upper_books : TouchArea {
-                x: (index % 6) * 166px + 10px;
-                y: (index / 6) * 182px + 10px;
+                x: Math.mod(index, 6) * 166px + 10px;
+                y: Math.floor(index / 6.0) * 182px + 10px;
                 width: 142px; height: 166px;
-                clicked => { root.book_selected(book.title); }
+                clicked => { root.book_selected(book.title, book.author); }
+                Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: book.spine_color; border-width: 1px; border-color: #25231f; }
+                Text { x: 8px; y: 12px; width: parent.width - 16px; height: parent.height - 24px; text: book.title; color: #ffffff; font-family: "Roboto Condensed"; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
+            }
+            for book[index] in root.lower_books : TouchArea {
+                x: Math.mod(index + root.upper_books.length, 6) * 166px + 10px;
+                y: Math.floor((index + root.upper_books.length) / 6.0) * 182px + 10px;
+                width: 142px; height: 166px;
+                clicked => { root.book_selected(book.title, book.author); }
                 Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: book.spine_color; border-width: 1px; border-color: #25231f; }
                 Text { x: 8px; y: 12px; width: parent.width - 16px; height: parent.height - 24px; text: book.title; color: #ffffff; font-family: "Roboto Condensed"; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
             }
         }
         if root.current_view == "list" : Flickable {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
+            content-width: parent.width;
+            content-height: (root.upper_books.length + root.lower_books.length) * 66px + 8px;
             for book[index] in root.upper_books : TouchArea {
                 x: 10px; y: index * 66px + 4px; width: parent.width - 20px; height: 58px;
-                clicked => { root.book_selected(book.title); }
+                clicked => { root.book_selected(book.title, book.author); }
+                Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #f7f6f0; border-width: 1px; border-color: #c2c0b7; }
+                Text { x: 16px; y: 5px; width: parent.width - 32px; height: 26px; text: book.title; color: #171814; font-family: "Roboto Condensed"; font-size: 22px; font-weight: 700; }
+                Text { x: 16px; y: 31px; width: parent.width - 32px; height: 20px; text: book.author; color: #56574f; font-family: "Roboto Condensed"; font-size: 16px; }
+            }
+            for book[index] in root.lower_books : TouchArea {
+                x: 10px; y: (index + root.upper_books.length) * 66px + 4px; width: parent.width - 20px; height: 58px;
+                clicked => { root.book_selected(book.title, book.author); }
                 Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: #f7f6f0; border-width: 1px; border-color: #c2c0b7; }
                 Text { x: 16px; y: 5px; width: parent.width - 32px; height: 26px; text: book.title; color: #171814; font-family: "Roboto Condensed"; font-size: 22px; font-weight: 700; }
                 Text { x: 16px; y: 31px; width: parent.width - 32px; height: 20px; text: book.author; color: #56574f; font-family: "Roboto Condensed"; font-size: 16px; }
@@ -175,13 +193,13 @@ export component AppWindow inherits Window {
 
     Rectangle {
         x: 22px; y: 940px; width: 1028px; height: 370px;
-        background: #ffffff; opacity: 10%;
+        background: #ffffff1a;
         if root.current_view == "spines" : Rectangle {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             for book[index] in root.lower_books : TouchArea {
                 x: book.x_pos; y: 12px;
                 width: book.spine_width; height: book.spine_height;
-                clicked => { root.book_selected(book.title); }
+                clicked => { root.book_selected(book.title, book.author); }
                 Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; background: book.spine_color; border-width: 1px; border-color: #25231f; }
                 Image { x: 2px; y: 8px; width: parent.width - 4px; height: parent.height - 18px; source: book.title_image; image-fit: contain; }
             }
@@ -195,7 +213,7 @@ export component AppWindow inherits Window {
     // Original footer pagination bar shape.
     Rectangle {
         x: 0px; y: 1370px; width: 1072px; height: 78px;
-        background: #f7f6f0; opacity: 96%;
+        background: #f7f6f0f5;
         border-width: 1px; border-color: #aaa99f;
         TouchArea { x: 18px; y: 6px; width: 76px; height: 60px; clicked => { root.open_wireless(); } Text { text: "☰"; font-size: 33px; horizontal-alignment: center; vertical-alignment: center; color: #20201e; } }
         Text { x: 360px; y: 8px; width: 352px; height: 58px; text: root.book_count; color: #20201e; font-family: "Roboto Condensed"; font-size: 22px; horizontal-alignment: center; vertical-alignment: center; }

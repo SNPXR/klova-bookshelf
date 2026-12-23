@@ -1,0 +1,15 @@
+KLOVA Bookshelf pre-build audit patch
+
+1. Extract this ZIP directly into your existing local klova-bookshelf Git repository folder.
+2. Allow Windows to replace matching files and merge folders.
+3. Open GitHub Desktop and review the changed files.
+4. Commit with: Fix cross-build config and pre-build issues
+5. Push origin.
+6. Only then run the GitHub Actions build once.
+
+This ZIP contains only changed source/configuration files. It does not include font files,
+compiled binaries, or replacement artwork. The original Bookshelf design and asset paths
+are preserved.
+
+Static checks were run, but a Rust/Slint compiler is not installed in this environment.
+The actual ARM build and Kindle KT6 runtime remain unverified.

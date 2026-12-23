@@ -1,7 +1,7 @@
 mod library;
 mod transfer;
 
-use slint::{ComponentHandle, ModelRc, VecModel, SharedString};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{fs, path::PathBuf};
 slint::include_modules!();
 
@@ -19,18 +19,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(format!("{DATA_ROOT}/logs"))?;
 
     let backend = slint_backend_kindle::install(DEFAULT_FONT)?;
-    let ui = AppWindow::new()?;
     backend.register_font_from_memory(BOLD_FONT)?;
     backend.register_font_from_memory(CAVEAT_FONT)?;
     backend.register_font_from_memory(INTER_FONT)?;
 
+    let ui = AppWindow::new()?;
     let library_path = PathBuf::from(LIBRARY_ROOT);
     let cache_path = PathBuf::from(CACHE_ROOT);
-    let transfer = transfer::start_server(library_path.clone())?;
-    ui.set_transfer_url(transfer.url.into());
-    ui.set_transfer_code(transfer.code.into());
 
-    let refresh = {
+    match transfer::start_server(library_path.clone()) {
+        Ok(info) => {
+            ui.set_transfer_url(info.url.into());
+            ui.set_transfer_code(info.code.into());
+        }
+        Err(error) => {
+            eprintln!("KLOVA wireless transfer unavailable: {error}");
+            ui.set_transfer_url("Wireless transfer unavailable".into());
+            ui.set_transfer_code("------".into());
+        }
+    }
+
+    let refresh_ui = {
         let weak = ui.as_weak();
         let path = library_path.clone();
         let cache = cache_path.clone();
@@ -52,28 +61,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
     };
-    refresh();
+    refresh_ui();
 
     let weak = ui.as_weak();
-    ui.on_book_selected(move |title| {
-        if let Some(window) = weak.upgrade() { window.set_selected_title(title); }
-    });
-
-    let weak = ui.as_weak();
-    ui.on_refresh_library(move || {
+    ui.on_book_selected(move |title, author| {
         if let Some(window) = weak.upgrade() {
-            let books = library::scan_books(PathBuf::from(LIBRARY_ROOT).as_path());
-            let items = library::to_slint_items(&books, PathBuf::from(LIBRARY_ROOT).as_path(), PathBuf::from(CACHE_ROOT).as_path());
-            let split = items.len().div_ceil(2);
-            window.set_book_count(format!("{} books", books.len()).into());
-            window.set_upper_books(ModelRc::new(VecModel::from(items[..split].to_vec())));
-            window.set_lower_books(ModelRc::new(VecModel::from(items[split..].to_vec())));
+            window.set_selected_title(title);
+            window.set_selected_author(author);
         }
     });
 
-    ui.on_switch_view({ let weak = ui.as_weak(); move |view| { if let Some(w) = weak.upgrade() { w.set_current_view(view); } } });
-    ui.on_open_wireless({ let weak = ui.as_weak(); move || { if let Some(w) = weak.upgrade() { w.set_transfer_open(true); } } });
-    ui.on_close_app(|| { let _ = slint::quit_event_loop(); });
+    ui.on_refresh_library(move || refresh_ui());
+    ui.on_switch_view({
+        let weak = ui.as_weak();
+        move |view| {
+            if let Some(window) = weak.upgrade() {
+                window.set_current_view(view);
+            }
+        }
+    });
+    ui.on_open_wireless({
+        let weak = ui.as_weak();
+        move || {
+            if let Some(window) = weak.upgrade() {
+                window.set_transfer_open(true);
+            }
+        }
+    });
+    ui.on_close_app(|| {
+        let _ = slint::quit_event_loop();
+    });
 
     ui.run()?;
     Ok(())

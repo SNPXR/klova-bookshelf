@@ -1,7 +1,7 @@
 use fontdue::{Font, FontSettings};
 use image::{Rgba, RgbaImage, imageops};
 use slint::{Image, SharedString};
-use std::{fs, path::{Path, PathBuf}};
+use std::{fs, hash::{Hash, Hasher}, io, path::{Path, PathBuf}};
 use crate::BookItem;
 
 const FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/RobotoCondensed-Regular.ttf");
@@ -23,7 +23,7 @@ pub fn scan_books(root: &Path) -> Vec<BookRecord> {
         let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
         if !matches!(ext.as_str(), "epub" | "pdf" | "txt") { continue; }
         let title = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Untitled")
-            .replace(['_', '-'], " ");
+            .replace('_', " ").replace('-', " ");
         let bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
         books.push(BookRecord { title, author: String::new(), path, bytes });
     }
@@ -40,10 +40,11 @@ fn palette_for(title: &str) -> (u8,u8,u8) {
 
 fn make_vertical_title(title: &str, cache: &Path) -> Result<Image, Box<dyn std::error::Error>> {
     fs::create_dir_all(cache)?;
-    let safe = title.chars().map(|c| if c.is_ascii_alphanumeric(){c}else{'_'}).collect::<String>();
-    let file = cache.join(format!("{}.png", if safe.is_empty(){"book"} else {&safe}));
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    title.hash(&mut hasher);
+    let file = cache.join(format!("{:016x}.png", hasher.finish()));
     if !file.exists() {
-        let font = Font::from_bytes(FONT_BYTES, FontSettings::default()).map_err(|e| format!("font load: {e}"))?;
+        let font = Font::from_bytes(FONT_BYTES, FontSettings::default()).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("font load: {e}")))?;
         let scale = 26.0;
         let mut glyphs = Vec::new();
         let mut total_w = 0usize;
@@ -81,9 +82,16 @@ fn make_vertical_title(title: &str, cache: &Path) -> Result<Image, Box<dyn std::
 }
 
 pub fn to_slint_items(records: &[BookRecord], root: &Path, cache: &Path) -> Vec<BookItem> {
+    let visible_count = records.len().min(20);
+    let split = visible_count.div_ceil(2);
     let mut x = 8.0f32;
-    let mut items = Vec::new();
-    for record in records.iter().take(20) {
+    let mut items = Vec::with_capacity(visible_count);
+
+    for (index, record) in records.iter().take(visible_count).enumerate() {
+        // Each shelf row starts at the same left margin.
+        if index == split {
+            x = 8.0;
+        }
         let (r,g,b) = palette_for(&record.title);
         let width = (22.0 + (record.bytes as f32 / (128.0 * 1024.0)).sqrt().min(42.0)).clamp(28.0, 64.0);
         let label = make_vertical_title(&record.title, cache).unwrap_or_default();
@@ -91,9 +99,9 @@ pub fn to_slint_items(records: &[BookRecord], root: &Path, cache: &Path) -> Vec<
             title: SharedString::from(record.title.as_str()),
             author: SharedString::from(record.author.as_str()),
             spine_color: slint::Color::from_rgb_u8(r,g,b),
-            spine_width: width * 1.0,
+            spine_width: width,
             spine_height: 282.0,
-            x_pos: x * 1.0,
+            x_pos: x,
             title_image: label,
         };
         items.push(item);
