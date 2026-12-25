@@ -1,0 +1,26 @@
+KLOVA Bookshelf — font registration + Slint image decoder patch
+
+This patch is based on the current main branch files inspected on 2026-12-23.
+
+Files to replace:
+- app/Cargo.toml: enables Slint's image-decoders feature, required for the
+  embedded PNG loader and Image::load_from_path APIs in the last build log.
+- app/src/main.rs: keeps the current main-branch callbacks and startup flow,
+  and registers the two existing Roboto Condensed italic font files.
+
+The following font assets already exist under app/assets/fonts and should not
+be re-uploaded:
+- RobotoCondensed-Regular.ttf (default font)
+- RobotoCondensed-Bold.ttf
+- RobotoCondensed-Italic.ttf
+- RobotoCondensed-BoldItalic.ttf
+- Caveat-Regular.ttf
+- Inter-ExtraBold.ttf
+
+Copy the app folder from this patch into the root of the cloned repository,
+merge folders and replace matching files, then commit and push.
+
+Note: The currently posted compiler error is an image-decoder feature error,
+not a missing-font compiler error. The additional font registrations complete
+coverage of the bundled Roboto Condensed family. This patch has not been run
+through the user's GitHub Actions build or tested on KT6 hardware.

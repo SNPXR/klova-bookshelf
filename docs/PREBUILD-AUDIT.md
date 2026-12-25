@@ -15,6 +15,11 @@ This patch addresses issues found by reviewing the current public repository sou
 9. **Wireless transfer** — serves the Roboto Condensed font URL used by the transfer page, converts `Header::from_bytes` errors into `io::Error`, streams uploads to a temporary file rather than buffering a 100 MiB file in RAM, uses unique temporary names, and binds the server before advertising the URL.
 10. **KPM workflow** — creates `dist/out` before package creation, validates the manifest, checks that the binary and `.kpkg` output exist, and fails the artifact upload if no package was produced.
 
+## Additional cleanup in the merged project
+
+- Removed an unused import of `VerticalLayout` and `HorizontalLayout` from `std-widgets.slint`. These are Slint basic layout elements, not standard-widget exports, and neither was used by this UI file.
+- Hardened the local build script so it checks for `cargo-zigbuild`, validates the manifest, verifies the ARM executable, and confirms that a `.kpkg` was produced.
+
 ## Static checks run
 
 - Cargo manifest parsed as TOML.

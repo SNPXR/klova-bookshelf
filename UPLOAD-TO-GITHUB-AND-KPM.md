@@ -1,28 +1,21 @@
-# Upload this project to GitHub and build with KPM
+# Upload KLOVA Bookshelf to GitHub and build the Kindle package
 
-1. Download and extract the project ZIP.
-2. Create an empty public GitHub repository named `klova-bookshelf` (do not initialise it with a README).
-3. Open PowerShell in the extracted project root and run:
+This is the merged project source. The original bookshelf artwork and the pre-build audit fixes are already included. You do not need to merge the two original ZIP files again.
 
-```powershell
-git init
-git add .
-git commit -m "Initial standalone Bookshelf port"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/klova-bookshelf.git
-git push -u origin main
-```
+## Upload the source
 
-4. On GitHub, open **Actions** and run **Build standalone Kindle package**. The workflow cross-compiles for ARMv7 musl, creates a KPM package using the official `kpm-helper.py`, and uploads a `.kpkg` artifact.
-5. Download the artifact and test it on a KT6 device. The backend is experimental on this model; a successful build is not proof that it launches or handles touch correctly.
-6. Only after successful device testing, create a KPM repository with the official helper, add the `.kpkg`, publish the repository on GitHub Pages, and add that repository URL in KPM.
+Use the Windows walkthrough in [`BUILD-ON-WINDOWS.md`](BUILD-ON-WINDOWS.md). The existing repository is:
 
-KPM package install command (only after a tested package is present in your feed):
+`https://github.com/snpxr/klova-bookshelf`
 
-```sh
-;kpm add-repo https://YOUR-USERNAME.github.io/YOUR-KPM-FEED/manifest.json
-;kpm update
-;kpm install klova-bookshelf
-```
+The GitHub repository must contain the project files at its root, including `.github/`, `app/`, `kpm-package/`, `preview/`, and `scripts/`.
 
-Do not upload the source ZIP itself as a KPM package. KPM installs `.kpkg` archives created from a package folder by `kpm-helper.py`.
+## Build
+
+On GitHub, open **Actions** → **Build standalone Kindle package** → **Run workflow** on `main`. Download the `klova-bookshelf-kpkg` artifact from the completed run. The artifact should contain a `.kpkg` package.
+
+## Install only after verification
+
+A `.kpkg` is the KPM-installable package format. The source ZIP is not installable directly. KPM packages are created with the official `kpm-helper.py` tool; their `install.sh`, `launch.sh`, and `uninstall.sh` hooks are run by KPM. See the official [KPM package guide](https://kindlemodding.org/kindle-dev/kpm/creating-a-package.html).
+
+Do not install an unverified build as a stable release. The Slint Kindle backend is experimental and its published tested-device list does not include Kindle Basic 11th Gen 2024 (KT6). A successful cross-compile alone does not prove that the app will launch or receive touch input correctly on that device.

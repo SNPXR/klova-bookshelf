@@ -31,6 +31,8 @@ Wireless upload page: `http://<Kindle-IP>:8787` on the same trusted Wi-Fi networ
 
 ## Build
 
+For the guided Windows/GitHub Desktop route, see [`BUILD-ON-WINDOWS.md`](BUILD-ON-WINDOWS.md).
+
 The Kindle target is ARMv7 musl:
 
 ```sh
